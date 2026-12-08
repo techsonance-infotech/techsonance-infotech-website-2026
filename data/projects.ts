@@ -199,7 +199,7 @@ export const projects: Project[] = [
     industry: "EdTech & Education",
     liveUrl: "https://masterweg.com/",
     featured: true,
-    featuredOrder: 2,
+    featuredOrder: 1,
     shortDescription:
       "A unified student workspace guiding applicants to German Master's programs - centralizing profile matching, document preparation, language learning, and application tracking.",
     overview:
@@ -276,7 +276,7 @@ export const projects: Project[] = [
     ],
   },
 
-  // ── 3. FreightFlow ─────────────────────────────────────────────────────────
+  // ── 2. FreightFlow ─────────────────────────────────────────────────────────
   {
     slug: "freightflow",
     title: "FreightFlow",
@@ -285,7 +285,7 @@ export const projects: Project[] = [
     industry: "Logistics & Transport",
     liveUrl: "https://freightflow.techsonance.co.in/dashboard",
     featured: true,
-    featuredOrder: 3,
+    featuredOrder: 2,
     shortDescription:
       "A full-stack multi-tenant SaaS platform built exclusively for Indian road transport businesses - replacing disconnected spreadsheets with a single, purpose-built digital ecosystem.",
     overview:
@@ -377,7 +377,7 @@ export const projects: Project[] = [
       "Automated 100% of e-Way bills and eliminated 40+ hours per week of manual clerical reconciliation.",
   },
 
-  // ── 4. SyncServe POS ───────────────────────────────────────────────────────
+  // ── 3. SyncServe POS ───────────────────────────────────────────────────────
   {
     slug: "syncserve-pos",
     title: "SyncServe POS",
@@ -386,7 +386,7 @@ export const projects: Project[] = [
     industry: "Retail & Hospitality",
     liveUrl: "https://syncserve.techsonance.co.in/",
     featured: true,
-    featuredOrder: 4,
+    featuredOrder: 3,
     shortDescription:
       "A cloud-native Point of Sale system built for modern retail and hospitality - featuring real-time inventory sync, multi-outlet management, and offline-first transactions.",
     overview:
@@ -473,7 +473,7 @@ export const projects: Project[] = [
     ],
   },
 
-  // ── 5. CMS TechSonance ──────────────────────────────────────────────────────
+  // ── 4. CMS TechSonance ──────────────────────────────────────────────────────
   {
     slug: "cms-techsonance",
     title: "CMS TechSonance",
@@ -482,7 +482,7 @@ export const projects: Project[] = [
     industry: "Enterprise Operations & IT Services",
     liveUrl: "https://cms.techsonance.co.in/login",
     featured: true,
-    featuredOrder: 5,
+    featuredOrder: 4,
     shortDescription:
       "A production-grade multi-tenant enterprise operations and content management system consolidating HRMS, attendance, project sprints, client CRM, financial invoicing, payroll, and 23-role granular RBAC into one unified ecosystem.",
     overview:
@@ -588,7 +588,7 @@ export const projects: Project[] = [
       "Consolidated 6 separate SaaS subscriptions into a single platform and saved 25+ administrative hours each week.",
   },
 
-  // ── 6. TechSonance Marketplace ─────────────────────────────────────────────
+  // ── 5. TechSonance Marketplace ─────────────────────────────────────────────
   {
     slug: "techsonance-marketplace",
     title: "Techsonance Marketplace",
@@ -596,7 +596,7 @@ export const projects: Project[] = [
     category: "E-Commerce Platform",
     industry: "E-Commerce & Retail",
     featured: true,
-    featuredOrder: 6,
+    featuredOrder: 5,
     shortDescription:
       "A comprehensive multi-tenant e-commerce marketplace where customers browse and purchase, vendors manage their stores, and admins oversee the platform - all from one React application.",
     overview:
@@ -846,7 +846,7 @@ export const projects: Project[] = [
     screenshotPath: "/images/projects/placeholder-nfc-attendance.png",
   },
 
-  // ── 9. Utsav ──────────────────────────────────────────────────────────────
+  // ── 6. Utsav ──────────────────────────────────────────────────────────────
   {
     slug: "utsav",
     title: "Utsav",
@@ -854,7 +854,7 @@ export const projects: Project[] = [
     category: "Mobile App",
     industry: "Community & Religious Events",
     featured: true,
-    featuredOrder: 7,
+    featuredOrder: 6,
     shortDescription:
       "A centralized mandal management platform for festivals, donations, expenses, events, members, vendors, announcements, duties, reporting, and community operations.",
     overview:

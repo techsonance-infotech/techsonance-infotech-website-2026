@@ -757,14 +757,14 @@ export const webApp = {
     accentColor: "#1155CC",
     gradient: "linear-gradient(135deg, #1155CC 0%, #22B6F6 100%)",
     nodePosition: { angle: 180, orbitRadiusX: 1, orbitRadiusY: 1 },
-    keyTech: ["Flutter", "React Native", "Firebase", "Isar DB"],
-    caseStudySlug: "zion",
+    keyTech: ["Flutter", "React Native", "Firebase", "SQLite"],
+    caseStudySlug: "utsav",
     heroCode: `// mobile-app.config.ts
 export const app = {
   platform: "flutter-crossplatform",
   targets: ["ios", "android"],
-  offline: { sync: "background", storage: "isar-db" },
-  features: ["ai-recommendations", "realtime-chat", "apple-pay", "google-pay"],
+  offline: { sync: "background", storage: "sqlite-db" },
+  features: ["festival-schedules", "donation-tracking", "push-notifications", "pdf-receipts"],
 };`,
     problemHeadline: "mobile app development agencies",
     painPoints: [
@@ -916,7 +916,7 @@ export const app = {
         ],
       },
     ],
-    proofOfWork: ["zion", "utsav", "freightflow", "syncserve-pos", "nfc-attendance"],
+    proofOfWork: ["zion","utsav", "freightflow", "syncserve-pos", "nfc-attendance"],
     faqs: [
       {
         question: "React Native or native - which do you recommend?",

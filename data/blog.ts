@@ -490,6 +490,139 @@ Future&lt;List&lt;Event&gt;&gt; searchEventsLocally(String query, String categor
     `,
   },
 
+  // ── 3b. Utsav (Community Festival Operations & Flutter) ──────────────────
+  {
+    slug: "utsav-mandal-management-flutter-architecture",
+    title:
+      "Engineering Utsav: Centralized Mandal Operations, Real-Time Donation Tracking, and Festival Scheduling with Flutter & Node.js",
+    excerpt:
+      "Inside the cross-platform engineering of Utsav: high-concurrency festival scheduling, transparent donation ledgers, committee duty delegation, and offline-first member communications built with Flutter, Riverpod, and PostgreSQL.",
+    category: "Software Engineering",
+    date: "October 16, 2026",
+    readTime: "7 min read",
+    authors: [
+      {
+        name: "Manish Kushwaha",
+        role: "Lead Developer",
+        avatar: "MK",
+      },
+      {
+        name: "Someshwari Adeya",
+        role: "CEO",
+        avatar: "SO",
+      },
+    ],
+    heroImage: "/images/utsav/utsav-festival-app-showcase.png",
+    tags: ["Flutter", "Dart", "Riverpod", "Node.js", "PostgreSQL", "Prisma", "Mobile App", "Community Operations"],
+    faqs: [
+      {
+        question: "Why was Flutter selected for Utsav rather than native Android and iOS?",
+        answer: "Flutter delivers unified 60 FPS performance from a single codebase across both Android and iOS. This enabled rapid deployment of identical committee workflows, donor receipt generation, and real-time announcements without duplicating business logic."
+      },
+      {
+        question: "How does Utsav maintain data integrity for cash and digital donations during peak festival rushes?",
+        answer: "Utsav uses transactional PostgreSQL isolation levels combined with client-side optimistic UI updates. Every donation entry generates an immutable digital voucher with instant SMS confirmation and audit trail timestamps."
+      },
+      {
+        question: "How does the platform support volunteers in low-connectivity procession zones?",
+        answer: "The Flutter client features local SQLite caching. Duty schedules, volunteer contacts, and emergency notices remain accessible offline and synchronize automatically when connectivity is restored."
+      }
+    ],
+    content: `
+      <div class="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-6 mb-8 text-slate-800">
+        <span class="text-xs font-black uppercase tracking-wider text-[#1155CC] block mb-2">Executive Summary &amp; Direct Answer (AEO / TL;DR)</span>
+        <p class="text-sm sm:text-base leading-relaxed font-medium">
+          <strong>How do you build a reliable mobile operations platform for high-traffic festival mandals and community organizations?</strong> By pairing a <strong>Flutter cross-platform application</strong> with <strong>Riverpod reactive state management</strong> and a resilient <strong>Node.js and PostgreSQL backend</strong>. The platform unifies donation tracking with immutable audit ledgers, coordinates volunteer duties, and caches daily aarti schedules locally for guaranteed access during high-density processions.
+        </p>
+      </div>
+
+      <p class="lead text-lg text-slate-700 leading-relaxed font-semibold mb-6">
+        Community festival organizations and Ganpati mandals manage massive logistical complexity during peak festival seasons: thousands of donor receipts, daily prayer schedules, VIP security rosters, and vendor payments, often tracked across loose paper slips and chaotic WhatsApp groups.
+      </p>
+
+      <p class="text-slate-600 leading-relaxed mb-6">
+        In this deep dive, we explore how TechSonance architected <a href="/portfolio/utsav" class="text-[#1155CC] font-bold underline">Utsav</a>, a production mobile application designed to bring corporate-grade operational rigor and financial transparency to community organizations.
+      </p>
+
+      <h3 class="text-xl font-medium text-slate-900 mt-8 mb-4 font-sora">1. Cross-Platform Consistency with Flutter &amp; Riverpod</h3>
+      <p class="text-slate-600 leading-relaxed mb-4">
+        Mandal committee members and volunteers use a diverse range of budget and flagship smartphones across Android and iOS. Flutter ensures pixel-perfect UI consistency and smooth 60 FPS interactions across every device tier.
+      </p>
+      <p class="text-slate-600 leading-relaxed mb-6">
+        Using <strong>Riverpod</strong>, state updates for incoming donations and duty reassignments flow reactively without unpredictable side effects, keeping the UI responsive even under rapid tap rates.
+      </p>
+
+      <h3 class="text-xl font-medium text-slate-900 mt-8 mb-4 font-sora">2. Real-Time Transparent Donation Tracking</h3>
+      <p class="text-slate-600 leading-relaxed mb-4">
+        Financial accountability is vital for trust in community organizations. Utsav's donation engine records both cash and UPI contributions into an immutable database ledger:
+      </p>
+
+      <pre class="bg-slate-950 text-slate-200 rounded-2xl p-5 overflow-x-auto text-xs font-mono mb-6">
+// Immutable Donation Entry with Transactional Integrity
+export async function recordDonation(mandalId: string, payload: DonationDTO) {
+  return await prisma.$transaction(async (tx) => {
+    const voucherNumber = await generateSequentialVoucher(tx, mandalId);
+    const donation = await tx.donation.create({
+      data: {
+        mandalId,
+        voucherNumber,
+        donorName: payload.donorName,
+        amount: payload.amount,
+        paymentMode: payload.mode,
+        receivedBy: payload.volunteerId,
+        createdAt: new Date(),
+      },
+    });
+    return donation;
+  });
+}
+      </pre>
+
+      <h3 class="text-xl font-medium text-slate-900 mt-8 mb-4 font-sora">3. Volunteer Roster &amp; Duty Delegation</h3>
+      <p class="text-slate-600 leading-relaxed mb-6">
+        Managing 100+ volunteers across 10 days of festivals requires structured shift management. Utsav lets mandal leaders create shift rosters, assign specific gates or aarti duties, and push automated schedule reminders via Firebase Cloud Messaging (FCM).
+      </p>
+
+      <h3 class="text-xl font-medium text-slate-900 mt-8 mb-4 font-sora">Utsav Operational Impact</h3>
+      <div class="overflow-x-auto my-6">
+        <table class="w-full text-xs text-left border-collapse border border-slate-200 rounded-xl overflow-hidden">
+          <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider">
+            <tr>
+              <th class="p-3 border border-slate-200">Operational Dimension</th>
+              <th class="p-3 border border-slate-200">Manual Paper System</th>
+              <th class="p-3 border border-slate-200">Utsav Digital Platform</th>
+              <th class="p-3 border border-slate-200">Mandal Benefit</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-600">
+            <tr class="bg-white">
+              <td class="p-3 font-semibold text-slate-900 border border-slate-200">Donation Reconciliation</td>
+              <td class="p-3 border border-slate-200">2 - 3 weeks post festival</td>
+              <td class="p-3 border border-slate-200 text-emerald-600 font-bold">Real-time daily balance</td>
+              <td class="p-3 border border-slate-200">Zero unaccounted cash</td>
+            </tr>
+            <tr class="bg-slate-50/50">
+              <td class="p-3 font-semibold text-slate-900 border border-slate-200">Receipt Generation</td>
+              <td class="p-3 border border-slate-200">Carbon-copy paper books</td>
+              <td class="p-3 border border-slate-200 text-emerald-600 font-bold">Instant SMS &amp; digital PDF</td>
+              <td class="p-3 border border-slate-200">100% paperless audit trail</td>
+            </tr>
+            <tr class="bg-white">
+              <td class="p-3 font-semibold text-slate-900 border border-slate-200">Volunteer Duty Coordination</td>
+              <td class="p-3 border border-slate-200">Chaotic WhatsApp broadcasts</td>
+              <td class="p-3 border border-slate-200 text-emerald-600 font-bold">In-app shifts &amp; push alerts</td>
+              <td class="p-3 border border-slate-200">Zero unattended security gates</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="text-slate-600 leading-relaxed mb-6">
+        Learn more about our mobile engineering capabilities on our <a href="/services/mobile-development" class="text-[#1155CC] font-bold underline">Mobile App Development Services</a> page.
+      </p>
+    `,
+  },
+
   // ── 4. Accunest (Indian Fiscal Invoicing & Accounting Software) ───────────
   {
     slug: "accunest-enterprise-gst-invoicing-architecture",

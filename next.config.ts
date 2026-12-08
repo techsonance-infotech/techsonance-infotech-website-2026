@@ -19,7 +19,10 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
-  allowedDevOrigins: ["*.ngrok-free.app", "localhost:3000"],
+  allowedDevOrigins: [
+    "*.ngrok-free.app",
+    "localhost:3000"
+  ],
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
