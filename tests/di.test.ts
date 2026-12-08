@@ -4,6 +4,7 @@ import { BOT_CONFIG_TOKEN, ENV_CONFIG_TOKEN } from "../lib/di/tokens";
 import { RateLimiterService } from "../lib/services/ratelimit.service";
 import { EmailService } from "../lib/services/email.service";
 import { BookingService } from "../lib/services/booking.service";
+import { BookingRepository } from "../lib/repositories/booking.repository";
 import { KBSearchService } from "../lib/services/kb-search.service";
 import { RAGService } from "../lib/services/rag.service";
 import { LLMHealthService } from "../lib/services/llm-health.service";
@@ -74,7 +75,7 @@ describe("Needle DI Container Infrastructure", () => {
         slotIso: new Date(Date.now() + 86400000).toISOString(),
         visitorTimezone: "Asia/Kolkata",
       },
-      "TS-REF123"
+      "TS-REF123",
     );
 
     expect(ics).toContain("BEGIN:VCALENDAR");
@@ -94,11 +95,26 @@ describe("Needle DI Container Infrastructure", () => {
           },
         } as any,
       },
+      {
+        provide: BookingRepository,
+        useValue: {
+          findBookingBySlot: async () => null,
+          findBookingByReference: async () => null,
+          createBookingWithSlotLock: async (data: any) => ({
+            id: "mock-booking-id",
+            reference: data.reference,
+            slotIso: data.slotIso,
+            status: "CONFIRMED",
+            name: data.name,
+            email: data.email,
+          }),
+        } as any,
+      },
       BookingService,
     ]);
 
     const bookingService = testContainer.get(BookingService);
-    const slots = bookingService.getAvailableSlots();
+    const slots = await bookingService.getAvailableSlots();
     expect(slots.length).toBeGreaterThan(0);
 
     const result = await bookingService.processBooking({

@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import BlogClient from "./BlogClient";
 import JsonLd from "@/app/components/JsonLd";
 import { BASE_URL, SEO_METADATA } from "@/lib/seo-aeo-geo-config";
-import { blogPosts } from "@/data/blog";
+import { getPostSource } from "@/lib/content/posts";
+import type { BlogPost } from "@/lib/content/types";
+import { publicBlogListBoundarySchema } from "@/lib/validations/public-blog-boundary.schema";
+import BlogLoading from "./loading";
 
 export const metadata: Metadata = {
   title: SEO_METADATA.blog.title,
@@ -19,7 +23,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BlogListingPage() {
+export default async function BlogListingPage() {
+  let posts: BlogPost[] = [];
+
+  try {
+    const source = getPostSource();
+    const rawPosts = await source.list();
+    posts = publicBlogListBoundarySchema.parse(rawPosts);
+  } catch {
+    posts = [];
+  }
+
   const blogUrl = `${BASE_URL}/blog`;
 
   const schema = {
@@ -36,7 +50,7 @@ export default function BlogListingPage() {
           "@id": `${BASE_URL}/#organization`,
           name: "TechSonance Infotech LLP",
         },
-        blogPost: blogPosts.map((post) => ({
+        blogPost: posts.map((post) => ({
           "@type": "BlogPosting",
           "@id": `${BASE_URL}/blog/${post.slug}`,
           headline: post.title,
@@ -69,7 +83,9 @@ export default function BlogListingPage() {
   return (
     <>
       <JsonLd schema={schema} />
-      <BlogClient />
+      <Suspense fallback={<BlogLoading />}>
+        <BlogClient initialPosts={posts} />
+      </Suspense>
     </>
   );
 }

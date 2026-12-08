@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
 import {
   Calendar,
   Clock,
@@ -14,14 +15,32 @@ import {
   Building,
   Briefcase,
   DollarSign,
+  RefreshCw,
 } from "lucide-react";
-import { getVisitorProfile, saveVisitorProfile, saveBookingCopy } from "@/lib/db";
-import type { Slot } from "@/lib/slots";
+import { getVisitorProfile, saveVisitorProfile, saveBookingCopy } from "@/lib/chat/storage";
 import { trackBookingFormSubmit } from "@/lib/analytics";
+import { callApi } from "@/lib/api/callApi";
+import { createBookingContract } from "@/lib/contracts/booking.contract";
+import { useBookingSlots } from "@/features/booking/hooks/useBookingSlots";
+import { useCurrency } from "@/lib/context/currency-context";
+import { getBudgetRangesForCurrency } from "@/lib/utils/pricing.utils";
 
 interface BookingCardProps {
   onSuccess?: (ref: string) => void;
   recentMessages?: { role: "user" | "assistant"; content: string }[];
+}
+
+export interface BookingFormData {
+  name: string;
+  email: string;
+  phone: string;
+  company: string;
+  projectType: string;
+  budgetRange: string;
+  timeline: string;
+  slotIso: string;
+  message: string;
+  website: string; // Honeypot
 }
 
 const PROJECT_TYPES = [
@@ -51,8 +70,12 @@ const TIMELINES = [
 ];
 
 export function BookingCard({ onSuccess, recentMessages }: BookingCardProps) {
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [loadingSlots, setLoadingSlots] = useState(true);
+  const { currency } = useCurrency();
+  const dynamicBudgetRanges = React.useMemo(
+    () => getBudgetRangesForCurrency(currency).map((b) => b.label),
+    [currency],
+  );
+
   const [visitorTimezone] = useState(() => {
     try {
       return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
@@ -61,109 +84,113 @@ export function BookingCard({ onSuccess, recentMessages }: BookingCardProps) {
     }
   });
 
-  // Form State
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [company, setCompany] = useState("");
-  const [projectType, setProjectType] = useState(PROJECT_TYPES[0]);
-  const [budgetRange, setBudgetRange] = useState(BUDGET_RANGES[0]);
-  const [timeline] = useState(TIMELINES[0]);
-  const [selectedSlotIso, setSelectedSlotIso] = useState("");
-  const [message, setMessage] = useState("");
-  const [honeypot, setHoneypot] = useState("");
-  const [consent] = useState(true);
+  // Dedicated slots query via useBookingSlots (GET /api/slots)
+  const {
+    slots,
+    slotsByDate,
+    isLoading: loadingSlots,
+    errorMessage: slotsError,
+    isEmpty: noSlotsAvailable,
+    refetch: refetchSlots,
+  } = useBookingSlots();
 
   // Status State
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [bookedRef, setBookedRef] = useState<string | null>(null);
 
+  // React Hook Form for state & validation management
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    getValues,
+    formState: { errors },
+  } = useForm<BookingFormData>({
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      company: "",
+      projectType: PROJECT_TYPES[0],
+      budgetRange: BUDGET_RANGES[0],
+      timeline: TIMELINES[0],
+      slotIso: "",
+      message: "",
+      website: "",
+    },
+  });
+
+  // 1. Prefill profile from Dexie DB
   useEffect(() => {
-    // 1. Prefill profile from Dexie DB
     getVisitorProfile().then((profile) => {
       if (profile) {
-        if (profile.name) setName(profile.name);
-        if (profile.email) setEmail(profile.email);
-        if (profile.phone) setPhone(profile.phone);
-        if (profile.company) setCompany(profile.company);
+        if (profile.name) setValue("name", profile.name, { shouldValidate: true });
+        if (profile.email) setValue("email", profile.email, { shouldValidate: true });
+        if (profile.phone) setValue("phone", profile.phone);
+        if (profile.company) setValue("company", profile.company);
       }
     });
+  }, [setValue]);
 
-    // 2. Fetch available consultation slots
-    fetch("/api/slots")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.slots && Array.isArray(data.slots)) {
-          setSlots(data.slots);
-          if (data.slots.length > 0) {
-            setSelectedSlotIso(data.slots[0].iso);
-          }
-        }
-      })
-      .catch(() => {
-        setErrorMsg("Failed to load time slots. You can still reach us directly at info@techsonance.co.in.");
-      })
-      .finally(() => setLoadingSlots(false));
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-
-    if (!name.trim() || !email.trim() || !selectedSlotIso) {
-      setErrorMsg("Please provide your name, email, and select an available time slot.");
-      return;
+  // 2. Select default slot once slots load
+  useEffect(() => {
+    if (slots.length > 0 && !getValues("slotIso")) {
+      setValue("slotIso", slots[0].iso, { shouldValidate: true });
     }
+  }, [slots, getValues, setValue]);
 
+  const onSubmit = async (formData: BookingFormData) => {
+    setErrorMsg(null);
     setSubmitting(true);
 
     try {
       // Save profile locally in IndexedDB
-      await saveVisitorProfile({ name, email, phone, company, consent });
+      await saveVisitorProfile({
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        company: formData.company,
+        consent: true,
+      });
 
       const payload = {
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim() || undefined,
-        company: company.trim() || undefined,
-        projectType,
-        budgetRange,
-        timeline,
-        slotIso: selectedSlotIso,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim() || undefined,
+        company: formData.company.trim() || undefined,
+        projectType: formData.projectType,
+        budgetRange: formData.budgetRange,
+        timeline: formData.timeline || TIMELINES[0],
+        slotIso: formData.slotIso,
         visitorTimezone,
-        message: message.trim() || undefined,
-        website: honeypot, // Honeypot
+        message: formData.message.trim() || undefined,
+        website: formData.website || undefined,
         recentMessages: recentMessages?.slice(-5),
       };
 
-      const res = await fetch("/api/book", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
+      // Call typed booking endpoint: POST /api/book
+      const res = await callApi(createBookingContract, { body: payload });
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to schedule consultation.");
+        throw new Error(res.error.message || "Failed to schedule consultation.");
       }
 
-      const ref = data.ref || "TS-CONFIRMED";
+      const ref = res.data.ref || "TS-CONFIRMED";
       setBookedRef(ref);
 
       trackBookingFormSubmit({
-        projectType,
-        budgetRange,
-        timeline,
+        projectType: formData.projectType,
+        budgetRange: formData.budgetRange,
+        timeline: formData.timeline,
         referenceId: ref,
       });
 
       // Save booking copy locally in IndexedDB
       await saveBookingCopy({
         ref,
-        slot: selectedSlotIso,
-        project: projectType,
+        slot: formData.slotIso,
+        project: formData.projectType,
         ts: Date.now(),
       });
 
@@ -178,32 +205,25 @@ export function BookingCard({ onSuccess, recentMessages }: BookingCardProps) {
     }
   };
 
-  // Group slots by Date for cleaner dropdown / selection
-  const slotsByDate: Record<string, Slot[]> = {};
-  for (const s of slots.slice(0, 30)) {
-    if (!slotsByDate[s.dateIST]) {
-      slotsByDate[s.dateIST] = [];
-    }
-    slotsByDate[s.dateIST].push(s);
-  }
-
   if (bookedRef) {
+    const userEmail = getValues("email");
     return (
-      <div className="bg-white border border-emerald-200 rounded-2xl p-5 shadow-sm text-slate-800 animate-fade-in my-2">
-        <div className="flex items-center gap-3 text-emerald-600 mb-3">
-          <CheckCircle2 className="w-6 h-6 shrink-0" />
-          <h4 className="font-semibold text-base text-slate-900">Consultation Confirmed!</h4>
+      <div className="my-2 animate-fade-in rounded-2xl border border-emerald-200 bg-white p-5 text-slate-800 shadow-xs">
+        <div className="mb-3 flex items-center gap-3 text-emerald-600">
+          <CheckCircle2 className="h-6 w-6 shrink-0" />
+          <h4 className="text-base font-semibold text-slate-900">Consultation Confirmed!</h4>
         </div>
-        <p className="text-xs text-slate-600 mb-3 leading-relaxed">
-          We have sent your confirmation email and calendar invite (.ics) to <strong>{email}</strong>.
+        <p className="mb-3 text-xs leading-relaxed text-slate-600">
+          We have sent your confirmation email and calendar invite (.ics) to{" "}
+          <strong>{userEmail}</strong>.
         </p>
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex justify-between items-center mb-3">
+        <div className="mb-3 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
           <span className="text-slate-500">Booking Reference:</span>
           <span className="font-mono font-bold text-[#1155CC]">{bookedRef}</span>
         </div>
         <p className="text-[11px] text-slate-500">
-          Our technical team will review your project requirements and join the call. Have questions? WhatsApp us at{" "}
-          <strong className="text-slate-700">+91 9173101711</strong>.
+          Our technical team will review your project requirements and join the call. Have
+          questions? WhatsApp us at <strong className="text-slate-700">+91 9173101711</strong>.
         </p>
       </div>
     );
@@ -214,121 +234,172 @@ export function BookingCard({ onSuccess, recentMessages }: BookingCardProps) {
       data-lenis-prevent
       data-lenis-prevent-wheel
       data-lenis-prevent-touch
-      className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-md my-2 text-slate-900 animate-fade-in"
+      className="my-2 animate-fade-in rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-md sm:p-5"
     >
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+      <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-[#1155CC]/10 text-[#1155CC] flex items-center justify-center font-semibold text-xs">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1155CC]/10 text-xs font-semibold text-[#1155CC]">
             TS
           </div>
           <div>
-            <h4 className="font-semibold text-sm text-slate-900 leading-tight">Book Free 30-Min Consultation</h4>
-            <p className="text-[11px] text-slate-500">Zero obligation • Architecture &amp; scope estimate</p>
+            <h4 className="text-sm leading-tight font-semibold text-slate-900">
+              Book Free 30-Min Consultation
+            </h4>
+            <p className="text-[11px] text-slate-500">
+              Zero obligation • Architecture &amp; scope estimate
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-1 text-[11px] text-slate-400">
-          <Globe className="w-3 h-3" />
-          <span className="truncate max-w-[90px]">{visitorTimezone.split("/")[1] || visitorTimezone}</span>
+          <Globe className="h-3 w-3" />
+          <span className="max-w-[90px] truncate">
+            {visitorTimezone.split("/")[1] || visitorTimezone}
+          </span>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="mb-3 p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+        <div className="mb-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-600">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      {slotsError && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-700">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{slotsError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refetchSlots()}
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 hover:underline"
+          >
+            <RefreshCw className="h-3 w-3" /> Retry
+          </button>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
         {/* Honeypot hidden input */}
         <input
           type="text"
-          name="website"
-          value={honeypot}
-          onChange={(e) => setHoneypot(e.target.value)}
+          {...register("website")}
           className="hidden"
           tabIndex={-1}
           autoComplete="off"
         />
 
         {/* Name & Email */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div>
-            <label className="block text-[11px] font-medium text-slate-600 mb-1">
+            <label
+              htmlFor="booking-name"
+              className="mb-1 block text-[11px] font-medium text-slate-600"
+            >
               Your Name <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <User className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+              <User className="absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
               <input
+                id="booking-name"
                 type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                {...register("name", { required: "Name is required" })}
                 placeholder="Alex Morgan"
-                className="w-full text-xs pl-8 pr-2.5 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-[#1155CC] focus:ring-1 focus:ring-[#1155CC]"
+                className="w-full rounded-lg border border-slate-200 py-2 pr-2.5 pl-8 text-xs focus:border-[#1155CC] focus:ring-1 focus:ring-[#1155CC] focus:outline-hidden"
               />
             </div>
+            {errors.name && (
+              <p className="mt-0.5 text-[10px] text-red-500">{errors.name.message}</p>
+            )}
           </div>
 
           <div>
-            <label className="block text-[11px] font-medium text-slate-600 mb-1">
+            <label
+              htmlFor="booking-email"
+              className="mb-1 block text-[11px] font-medium text-slate-600"
+            >
               Work Email <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+              <Mail className="absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
               <input
+                id="booking-email"
                 type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                {...register("email", {
+                  required: "Work email is required",
+                  pattern: {
+                    value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                    message: "Valid email is required",
+                  },
+                })}
                 placeholder="alex@company.com"
-                className="w-full text-xs pl-8 pr-2.5 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-[#1155CC] focus:ring-1 focus:ring-[#1155CC]"
+                className="w-full rounded-lg border border-slate-200 py-2 pr-2.5 pl-8 text-xs focus:border-[#1155CC] focus:ring-1 focus:ring-[#1155CC] focus:outline-hidden"
               />
             </div>
+            {errors.email && (
+              <p className="mt-0.5 text-[10px] text-red-500">{errors.email.message}</p>
+            )}
           </div>
         </div>
 
         {/* Phone & Company */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div>
-            <label className="block text-[11px] font-medium text-slate-600 mb-1">Phone / WhatsApp (Optional)</label>
+            <label
+              htmlFor="booking-phone"
+              className="mb-1 block text-[11px] font-medium text-slate-600"
+            >
+              Phone / WhatsApp (Optional)
+            </label>
             <div className="relative">
-              <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+              <Phone className="absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
               <input
+                id="booking-phone"
                 type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                {...register("phone")}
                 placeholder="+1 (555) 000-0000"
-                className="w-full text-xs pl-8 pr-2.5 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-[#1155CC] focus:ring-1 focus:ring-[#1155CC]"
+                className="w-full rounded-lg border border-slate-200 py-2 pr-2.5 pl-8 text-xs focus:border-[#1155CC] focus:ring-1 focus:ring-[#1155CC] focus:outline-hidden"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-medium text-slate-600 mb-1">Company (Optional)</label>
+            <label
+              htmlFor="booking-company"
+              className="mb-1 block text-[11px] font-medium text-slate-600"
+            >
+              Company (Optional)
+            </label>
             <div className="relative">
-              <Building className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+              <Building className="absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
               <input
+                id="booking-company"
                 type="text"
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
+                {...register("company")}
                 placeholder="Acme Inc."
-                className="w-full text-xs pl-8 pr-2.5 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-[#1155CC] focus:ring-1 focus:ring-[#1155CC]"
+                className="w-full rounded-lg border border-slate-200 py-2 pr-2.5 pl-8 text-xs focus:border-[#1155CC] focus:ring-1 focus:ring-[#1155CC] focus:outline-hidden"
               />
             </div>
           </div>
         </div>
 
         {/* Project Type & Budget */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div>
-            <label className="block text-[11px] font-medium text-slate-600 mb-1">Project Type</label>
+            <label
+              htmlFor="booking-project-type"
+              className="mb-1 block text-[11px] font-medium text-slate-600"
+            >
+              Project Type
+            </label>
             <div className="relative">
-              <Briefcase className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
+              <Briefcase className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
               <select
-                value={projectType}
-                onChange={(e) => setProjectType(e.target.value)}
-                className="w-full text-xs pl-8 pr-2 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#1155CC]"
+                id="booking-project-type"
+                {...register("projectType")}
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 pr-2 pl-8 text-xs focus:border-[#1155CC] focus:outline-hidden"
               >
                 {PROJECT_TYPES.map((pt) => (
                   <option key={pt} value={pt}>
@@ -340,15 +411,20 @@ export function BookingCard({ onSuccess, recentMessages }: BookingCardProps) {
           </div>
 
           <div>
-            <label className="block text-[11px] font-medium text-slate-600 mb-1">Target Budget</label>
+            <label
+              htmlFor="booking-budget"
+              className="mb-1 block text-[11px] font-medium text-slate-600"
+            >
+              Target Budget
+            </label>
             <div className="relative">
-              <DollarSign className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
+              <DollarSign className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
               <select
-                value={budgetRange}
-                onChange={(e) => setBudgetRange(e.target.value)}
-                className="w-full text-xs pl-8 pr-2 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#1155CC]"
+                id="booking-budget"
+                {...register("budgetRange")}
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 pr-2 pl-8 text-xs focus:border-[#1155CC] focus:outline-hidden"
               >
-                {BUDGET_RANGES.map((b) => (
+                {(dynamicBudgetRanges.length > 0 ? dynamicBudgetRanges : BUDGET_RANGES).map((b) => (
                   <option key={b} value={b}>
                     {b}
                   </option>
@@ -360,25 +436,35 @@ export function BookingCard({ onSuccess, recentMessages }: BookingCardProps) {
 
         {/* Time Slot Selection */}
         <div>
-          <label className="block text-[11px] font-medium text-slate-600 mb-1">
+          <label
+            htmlFor="booking-slot"
+            className="mb-1 block text-[11px] font-medium text-slate-600"
+          >
             Select Preferred Time Slot ({visitorTimezone}) <span className="text-red-500">*</span>
           </label>
           {loadingSlots ? (
-            <div className="flex items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1155CC]" />
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-500">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1155CC]" />
               <span>Fetching live engineering availability...</span>
+            </div>
+          ) : noSlotsAvailable || Object.keys(slotsByDate).length === 0 ? (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-center text-xs text-slate-600">
+              No slots available in the next 14 days. Please contact{" "}
+              <a href="mailto:info@techsonance.co.in" className="text-[#1155CC] underline">
+                info@techsonance.co.in
+              </a>
+              .
             </div>
           ) : (
             <div className="relative">
-              <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
+              <Clock className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
               <select
-                required
-                value={selectedSlotIso}
-                onChange={(e) => setSelectedSlotIso(e.target.value)}
-                className="w-full text-xs pl-8 pr-2 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#1155CC]"
+                id="booking-slot"
+                {...register("slotIso", { required: "Please select an available slot" })}
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 pr-2 pl-8 text-xs focus:border-[#1155CC] focus:outline-hidden"
               >
                 {Object.entries(slotsByDate).map(([dateStr, dateSlots]) => (
-                  <optgroup key={dateStr} label={`${dateSlots[0].dayOfWeek}, ${dateStr}`}>
+                  <optgroup key={dateStr} label={`${dateSlots[0]?.dayOfWeek ?? ""}, ${dateStr}`}>
                     {dateSlots.map((s) => (
                       <option key={s.iso} value={s.iso}>
                         {s.dayOfWeek}, {s.dateIST} • {s.startIST} IST
@@ -389,17 +475,25 @@ export function BookingCard({ onSuccess, recentMessages }: BookingCardProps) {
               </select>
             </div>
           )}
+          {errors.slotIso && (
+            <p className="mt-0.5 text-[10px] text-red-500">{errors.slotIso.message}</p>
+          )}
         </div>
 
         {/* Short Message / Idea */}
         <div>
-          <label className="block text-[11px] font-medium text-slate-600 mb-1">Brief Project Overview (Optional)</label>
+          <label
+            htmlFor="booking-overview"
+            className="mb-1 block text-[11px] font-medium text-slate-600"
+          >
+            Brief Project Overview (Optional)
+          </label>
           <textarea
+            id="booking-overview"
             rows={2}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            {...register("message")}
             placeholder="Tell us what you're building, key features, or any questions..."
-            className="w-full text-xs p-2.5 border border-slate-200 rounded-lg focus:outline-none focus:border-[#1155CC] focus:ring-1 focus:ring-[#1155CC] resize-none"
+            className="w-full resize-none rounded-lg border border-slate-200 p-2.5 text-xs focus:border-[#1155CC] focus:ring-1 focus:ring-[#1155CC] focus:outline-hidden"
           />
         </div>
 
@@ -407,16 +501,16 @@ export function BookingCard({ onSuccess, recentMessages }: BookingCardProps) {
         <button
           type="submit"
           disabled={submitting || loadingSlots}
-          className="w-full py-2.5 px-4 bg-gradient-to-r from-[#1155CC] to-[#008BD9] hover:from-[#0D47A1] hover:to-[#0070BA] text-white rounded-xl font-medium text-xs shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#1155CC] to-[#008BD9] px-4 py-2.5 text-xs font-medium text-white shadow-xs transition-all hover:from-[#0D47A1] hover:to-[#0070BA] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
               <span>Confirming Reservation...</span>
             </>
           ) : (
             <>
-              <Calendar className="w-3.5 h-3.5" />
+              <Calendar className="h-3.5 w-3.5" />
               <span>Confirm Free Consultation</span>
             </>
           )}

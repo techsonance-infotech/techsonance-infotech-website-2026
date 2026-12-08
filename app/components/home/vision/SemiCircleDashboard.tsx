@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AvatarGroup } from "./types";
+import Image from "next/image";
+import type { AvatarGroup } from "./types";
 import Arc from "./Arc";
 
 interface SemiCircleDashboardProps {
@@ -25,9 +26,7 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [step, setStep] = useState(0);
-
-  // Store previous angles to detect snap wrap-around (60 -> -60)
-  const prevAnglesRef = useRef<Record<string, number>>({});
+  const [prevAngles, setPrevAngles] = useState<Record<string, number>>({});
 
   // Measure container width and scale design space proportionally
   useEffect(() => {
@@ -44,10 +43,33 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
   // Clockwise auto-rotating timer (every 4 seconds)
   useEffect(() => {
     const timer = setInterval(() => {
-      setStep((s) => s + 1);
+      setStep((s) => {
+        const nextStep = s + 1;
+        if (groups && groups.length >= 3) {
+          const nextAngles: Record<string, number> = {};
+          const actIdx = ACTIVE_ORDER[nextStep % 3];
+          groups.slice(0, 3).forEach((group, idx) => {
+            let a = 0;
+            if (idx === actIdx) {
+              a = 0;
+            } else if (
+              (actIdx === 1 && idx === 0) ||
+              (actIdx === 2 && idx === 1) ||
+              (actIdx === 0 && idx === 2)
+            ) {
+              a = 60;
+            } else {
+              a = -60;
+            }
+            nextAngles[group.id] = a;
+          });
+          setPrevAngles(nextAngles);
+        }
+        return nextStep;
+      });
     }, 4000);
     return () => clearInterval(timer);
-  }, []);
+  }, [groups]);
 
   if (!groups || groups.length < 3) return null;
   const visibleGroups = groups.slice(0, 3);
@@ -70,7 +92,7 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
   return (
     <div
       ref={containerRef}
-      className="relative w-full select-none mx-auto max-w-[1000px] overflow-hidden"
+      className="relative mx-auto w-full max-w-[1000px] overflow-hidden select-none"
       style={{ aspectRatio: `${DESIGN_W} / ${DESIGN_H}` }}
     >
       <div
@@ -89,7 +111,7 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
           width={DESIGN_W}
           height={DESIGN_H}
           viewBox={`0 0 ${DESIGN_W} ${DESIGN_H}`}
-          className="absolute inset-0 pointer-events-none"
+          className="pointer-events-none absolute inset-0"
         >
           <defs>
             <filter id="hub-shadow" x="-30%" y="-30%" width="160%" height="160%">
@@ -131,12 +153,15 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
             {/* Semicircle Wedges (Background Sectors) */}
             {/* Left Segment (180 to 120 deg) */}
             <path d="M 42.5 540 A 520 520 0 0 1 302.5 89.7 L 562.5 540 Z" fill="#FFFFFF" />
-            
+
             {/* Right Segment (60 to 0 deg) */}
             <path d="M 822.5 89.7 A 520 520 0 0 1 1082.5 540 L 562.5 540 Z" fill="#FFFFFF" />
 
             {/* Active Center Segment (120 to 60 deg) */}
-            <path d="M 302.5 89.7 A 520 520 0 0 1 822.5 89.7 L 562.5 540 Z" fill="url(#active-segment-grad)" />
+            <path
+              d="M 302.5 89.7 A 520 520 0 0 1 822.5 89.7 L 562.5 540 Z"
+              fill="url(#active-segment-grad)"
+            />
 
             {/* Inner Mask (R_INNER = 410) to create Annular Sectors */}
             <circle cx={CX} cy={CY} r={R_INNER} fill="#F8FAFC" />
@@ -146,24 +171,89 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
             <line x1={822.5} y1={89.7} x2={CX} y2={CY} stroke="#FFFFFF" strokeWidth={4} />
 
             {/* Concentric Arcs */}
-            <Arc cx={CX} cy={CY} r={R_OUTER} startAngle={180} endAngle={0} stroke="#E2E8F0" strokeWidth={2} />
-            <Arc cx={CX} cy={CY} r={R_OUTER} startAngle={120} endAngle={60} stroke={COLOR_PRIMARY} strokeWidth={4} filter="url(#neon-glow)" />
-            <Arc cx={CX} cy={CY} r={R_MIDDLE} startAngle={180} endAngle={0} stroke="#E2E8F0" strokeWidth={2} />
-            <Arc cx={CX} cy={CY} r={R_INNER} startAngle={180} endAngle={0} stroke="#E2E8F0" strokeWidth={1.5} strokeDasharray="5 7" />
+            <Arc
+              cx={CX}
+              cy={CY}
+              r={R_OUTER}
+              startAngle={180}
+              endAngle={0}
+              stroke="#E2E8F0"
+              strokeWidth={2}
+            />
+            <Arc
+              cx={CX}
+              cy={CY}
+              r={R_OUTER}
+              startAngle={120}
+              endAngle={60}
+              stroke={COLOR_PRIMARY}
+              strokeWidth={4}
+              filter="url(#neon-glow)"
+            />
+            <Arc
+              cx={CX}
+              cy={CY}
+              r={R_MIDDLE}
+              startAngle={180}
+              endAngle={0}
+              stroke="#E2E8F0"
+              strokeWidth={2}
+            />
+            <Arc
+              cx={CX}
+              cy={CY}
+              r={R_INNER}
+              startAngle={180}
+              endAngle={0}
+              stroke="#E2E8F0"
+              strokeWidth={1.5}
+              strokeDasharray="5 7"
+            />
 
             {/* Ticks */}
             {ticks.map((tick, idx) => (
-              <line key={idx} x1={tick.x1} y1={tick.y1} x2={tick.x2} y2={tick.y2} stroke="#E2E8F0" strokeWidth={1.5} />
+              <line
+                key={idx}
+                x1={tick.x1}
+                y1={tick.y1}
+                x2={tick.x2}
+                y2={tick.y2}
+                stroke="#E2E8F0"
+                strokeWidth={1.5}
+              />
             ))}
 
             {/* Static Needle Pointer */}
-            <line x1={CX} y1={230} x2={CX} y2={520} stroke={COLOR_PRIMARY} strokeWidth={8} strokeLinecap="round" />
-            <circle cx={CX} cy={CY} r={25} fill="white" stroke="#F1F5F9" strokeWidth={1} filter="url(#hub-shadow)" />
+            <line
+              x1={CX}
+              y1={230}
+              x2={CX}
+              y2={520}
+              stroke={COLOR_PRIMARY}
+              strokeWidth={8}
+              strokeLinecap="round"
+            />
+            <circle
+              cx={CX}
+              cy={CY}
+              r={25}
+              fill="white"
+              stroke="#F1F5F9"
+              strokeWidth={1}
+              filter="url(#hub-shadow)"
+            />
             <circle cx={CX} cy={CY} r={10} fill={COLOR_PRIMARY} />
           </g>
 
           {/* Lower Bottom Fade Masking Overlay */}
-          <rect x="0" y="475" width={DESIGN_W} height="87.5" fill="url(#bottom-overlay-grad)" className="pointer-events-none" />
+          <rect
+            x="0"
+            y="475"
+            width={DESIGN_W}
+            height="87.5"
+            fill="url(#bottom-overlay-grad)"
+            className="pointer-events-none"
+          />
         </svg>
 
         {/* HTML Rotating Group Cards */}
@@ -185,17 +275,14 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
           const isActive = idx === activeIdx;
 
           // Detect wrap-around snaps to prevent backslide animations
-          const prevAngle = prevAnglesRef.current[group.id];
-          prevAnglesRef.current[group.id] = angle;
+          const prevAngle = prevAngles[group.id];
           const isWrapping = prevAngle === 60 && angle === -60;
 
           // For preview groups, only show the first 3 avatars
           const visibleMembers = isActive ? group.members : group.members.slice(0, 3);
 
           // Spacing offsets for the curved avatar layout
-          const angleOffsets = isActive
-            ? [-24, -12, 0, 12, 24]
-            : [-13, 0, 13];
+          const angleOffsets = isActive ? [-24, -12, 0, 12, 24] : [-13, 0, 13];
 
           return (
             <div
@@ -214,7 +301,7 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
             >
               {/* Active Group Backlight Glow */}
               {isActive && (
-                <div className="absolute top-[50px] left-1/2 -translate-x-1/2 w-56 h-56 bg-blue-500/10 blur-3xl rounded-full pointer-events-none -z-10" />
+                <div className="pointer-events-none absolute top-[50px] left-1/2 -z-10 h-56 w-56 -translate-x-1/2 rounded-full bg-blue-500/10 blur-3xl" />
               )}
 
               {/* Render avatars along the curve */}
@@ -225,11 +312,11 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
                 // Position relative to group card container (width: 480, center: 240, pivot: 540)
                 const avatarRadius = R_MIDDLE;
                 const leftPos = 240 + avatarRadius * Math.sin(rad) - 50; // 50 is half of 100px avatar
-                const topPos = 540 - avatarRadius * Math.cos(rad) - 50;  // 50 is half of 100px avatar
+                const topPos = 540 - avatarRadius * Math.cos(rad) - 50; // 50 is half of 100px avatar
 
                 // Only middle avatar in the active row gets the blue border/glow
                 const isCenterAvatar = isActive && mIdx === 2;
-                const zIndex = isActive ? (10 - Math.abs(mIdx - 2)) : (10 - Math.abs(mIdx - 1));
+                const zIndex = isActive ? 10 - Math.abs(mIdx - 2) : 10 - Math.abs(mIdx - 1);
 
                 return (
                   <div
@@ -243,18 +330,27 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
                       zIndex: zIndex,
                       transform: `rotate(${-angle - angleOffset}deg)`,
                       opacity: isActive ? 1.0 : 0.6,
-                      transition: isWrapping ? "none" : "transform 0.8s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.8s ease",
+                      transition: isWrapping
+                        ? "none"
+                        : "transform 0.8s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.8s ease",
                     }}
-                    className={`rounded-full border-2 bg-white overflow-hidden flex-shrink-0 transition-all ${
+                    className={`flex-shrink-0 overflow-hidden rounded-full border-2 bg-white transition-all ${
                       isCenterAvatar
                         ? "border-white ring-2 ring-[#2563EB] shadow-lg scale-105"
                         : "border-white shadow-sm"
                     }`}
                   >
                     {member.avatarUrl ? (
-                      <img src={member.avatarUrl} alt="Team" className="w-full h-full object-cover" />
+                      <Image
+                        src={member.avatarUrl}
+                        alt="Team"
+                        width={100}
+                        height={100}
+                        className="h-full w-full object-cover"
+                        unoptimized
+                      />
                     ) : (
-                      <div className="w-full h-full bg-gray-200 rounded-full flex items-center justify-center text-[10px] text-gray-400 font-semibold select-none">
+                      <div className="flex h-full w-full items-center justify-center rounded-full bg-gray-200 text-[10px] font-semibold text-gray-400 select-none">
                         TS
                       </div>
                     )}
@@ -271,7 +367,7 @@ export default function SemiCircleDashboard({ groups }: SemiCircleDashboardProps
                     top: 210,
                     transform: "translateX(-50%)",
                   }}
-                  className="px-8 py-2.5 text-[22px] font-bold tracking-wide whitespace-nowrap z-10 bg-white border border-blue-200 rounded-full text-blue-600 shadow-[0_8px_20px_rgba(37,99,235,0.18)] opacity-100"
+                  className="z-10 rounded-full border border-blue-200 bg-white px-8 py-2.5 text-[22px] font-bold tracking-wide whitespace-nowrap text-blue-600 opacity-100 shadow-[0_8px_20px_rgba(37,99,235,0.18)]"
                 >
                   {group.title}
                 </div>

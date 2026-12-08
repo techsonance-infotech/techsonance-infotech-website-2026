@@ -1,3 +1,4 @@
+import "server-only";
 import { inject } from "@needle-di/core";
 import { ENV_CONFIG_TOKEN } from "../di/tokens";
 import type { Env } from "../env";
@@ -69,6 +70,17 @@ export class RateLimiterService {
 
     // Token Bucket In-Memory Fallback
     const now = Date.now();
+
+    // Memory hygiene: prune stale buckets when map exceeds threshold
+    if (this.memoryBuckets.size > 2000) {
+      const maxAgeMs = 30 * 60 * 1000;
+      for (const [k, b] of this.memoryBuckets.entries()) {
+        if (now - b.lastRefill > maxAgeMs) {
+          this.memoryBuckets.delete(k);
+        }
+      }
+    }
+
     let bucket = this.memoryBuckets.get(key);
 
     if (!bucket) {
@@ -92,6 +104,14 @@ export class RateLimiterService {
   }
 
   getClientIp(req: Request): string {
+    const cfConnectingIp = req.headers.get("cf-connecting-ip");
+    if (cfConnectingIp) {
+      return cfConnectingIp.trim();
+    }
+    const vercelForwarded = req.headers.get("x-vercel-forwarded-for");
+    if (vercelForwarded) {
+      return vercelForwarded.split(",")[0].trim();
+    }
     const forwarded = req.headers.get("x-forwarded-for");
     if (forwarded) {
       return forwarded.split(",")[0].trim();

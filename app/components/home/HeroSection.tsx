@@ -9,21 +9,11 @@ import { Button } from "@/components/ui/button";
 function HeroCTAButtons({ onBookClick }: { onBookClick: () => void }) {
   return (
     <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-      <Button
-        onClick={onBookClick}
-        variant="primary"
-        size="default"
-        showArrow
-      >
+      <Button onClick={onBookClick} variant="primary" size="default" showArrow>
         Book Free Consultation
       </Button>
 
-      <Button
-        asChild
-        variant="secondary"
-        size="default"
-        showArrow
-      >
+      <Button asChild variant="secondary" size="default" showArrow>
         <Link href="/portfolio">View Case Studies</Link>
       </Button>
     </div>
@@ -32,8 +22,8 @@ function HeroCTAButtons({ onBookClick }: { onBookClick: () => void }) {
 
 function HeroHeadline() {
   return (
-    <h1 className="text-[2.25rem] font-medium leading-[1.15] tracking-tight text-gray-900 sm:text-5xl md:text-6xl lg:text-[4rem] 2xl:text-[4.5rem]">
-      We Build <span className="italic text-[#1155CC]">Digital Products</span>
+    <h1 className="text-[2.25rem] leading-[1.15] font-medium tracking-tight text-gray-900 sm:text-5xl md:text-6xl lg:text-[4rem] 2xl:text-[4.5rem]">
+      We Build <span className="text-[#1155CC] italic">Digital Products</span>
       <br />
       That Drive Growth.
     </h1>
@@ -68,13 +58,50 @@ interface ClientLogoData {
 }
 
 const trustedClients: ClientLogoData[] = [
-  { name: "Zion", url: "/portfolio/zion", src: "/images/clients/zion.png", width: 180, className: "h-10 sm:h-12 scale-125" },
-  { name: "Utsav", url: "/portfolio/utsav", src: "/images/clients/utsav.png", width: 150, className: "h-9 sm:h-11 scale-110" },
-  { name: "AccuNest", url: "https://accunest.techsonance.co.in/", src: "/images/clients/accunest.webp", width: 150 },
-  { name: "TechSonance Marketplace", url: "https://marketplace.techsonance.co.in/", src: "/images/clients/marketplace.png", width: 170 },
-  { name: "SyncServe", url: "https://syncserve.techsonance.co.in/", src: "/images/clients/syncserve.png", width: 140 },
-  { name: "FreightFlow", url: "https://freightflow.techsonance.co.in/", src: "/images/clients/freightflow.png", width: 240 },
-  { name: "Masterweg", url: "https://masterweg.com/", src: "/images/clients/masterweg.png", width: 150 },
+  {
+    name: "Zion",
+    url: "/portfolio/zion",
+    src: "/images/clients/zion.png",
+    width: 180,
+    className: "h-10 sm:h-12 scale-125",
+  },
+  {
+    name: "Utsav",
+    url: "/portfolio/utsav",
+    src: "/images/clients/utsav.png",
+    width: 150,
+    className: "h-9 sm:h-11 scale-110",
+  },
+  {
+    name: "AccuNest",
+    url: "https://accunest.techsonance.co.in/",
+    src: "/images/clients/accunest.webp",
+    width: 150,
+  },
+  {
+    name: "TechSonance Marketplace",
+    url: "https://marketplace.techsonance.co.in/",
+    src: "/images/clients/marketplace.png",
+    width: 170,
+  },
+  {
+    name: "SyncServe",
+    url: "https://syncserve.techsonance.co.in/",
+    src: "/images/clients/syncserve.png",
+    width: 140,
+  },
+  {
+    name: "FreightFlow",
+    url: "https://freightflow.techsonance.co.in/",
+    src: "/images/clients/freightflow.png",
+    width: 240,
+  },
+  {
+    name: "Masterweg",
+    url: "https://masterweg.com/",
+    src: "/images/clients/masterweg.png",
+    width: 150,
+  },
 ];
 
 function ClientLogo({ client }: { client: ClientLogoData }) {
@@ -101,15 +128,17 @@ function ClientLogo({ client }: { client: ClientLogoData }) {
 function TrustedClientsMarquee() {
   return (
     <div className="w-full border-t border-gray-100 py-10">
-      <p className="mb-6 text-center text-xs font-semibold uppercase tracking-widest text-gray-400">
+      <p className="mb-6 text-center text-xs font-semibold tracking-widest text-gray-400 uppercase">
         Engineered &amp; Trusted by Global Clients
       </p>
 
       <div
         className="relative w-full overflow-hidden"
-        style={{ maskImage: "linear-gradient(to right, transparent, black 10%, black 90%, transparent)" }}
+        style={{
+          maskImage: "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+        }}
       >
-        <div className="marquee-track flex w-max items-center">
+        <div className="marquee-track w-max items-center">
           {[...trustedClients, ...trustedClients].map((client, i) => (
             <ClientLogo key={`${client.name}-${i}`} client={client} />
           ))}
@@ -141,7 +170,7 @@ export default function HeroSection() {
 
   return (
     <>
-      <section className="relative flex flex-col items-center overflow-hidden bg-white px-4 sm:px-6 xl:px-10 min-[1920px]:px-15 pb-4 pt-30 sm:pt-36 lg:pt-40">
+      <section className="relative flex flex-col items-center overflow-hidden bg-white px-4 pt-30 pb-4 min-[1920px]:px-15 sm:px-6 sm:pt-36 lg:pt-40 xl:px-10">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -151,9 +180,8 @@ export default function HeroSection() {
           <HeroHeadline />
 
           <p className="mt-6 max-w-xl text-base leading-relaxed text-gray-500 sm:text-lg">
-            From startups to global brands. we design, develop, and deliver
-            high-performing web and mobile solutions that turn ideas into
-            impact.
+            From startups to global brands. we design, develop, and deliver high-performing web and
+            mobile solutions that turn ideas into impact.
           </p>
 
           <div className="mt-10">
@@ -161,7 +189,7 @@ export default function HeroSection() {
           </div>
         </motion.div>
 
-        <div className="mt-20 w-full max-w-7xl mx-auto">
+        <div className="mx-auto mt-20 w-full max-w-7xl">
           <TrustedClientsMarquee />
         </div>
       </section>

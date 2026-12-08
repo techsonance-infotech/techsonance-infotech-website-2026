@@ -1,3 +1,4 @@
+import "server-only";
 import nodemailer from "nodemailer";
 import * as ics from "ics";
 import { inject } from "@needle-di/core";
@@ -5,6 +6,7 @@ import { ENV_CONFIG_TOKEN } from "../di/tokens";
 import type { Env } from "../env";
 import { escapeHtml } from "../text";
 import { BOT_CONFIG } from "../config";
+import { logger } from "../logger";
 
 export interface BookingPayload {
   name: string;
@@ -79,14 +81,12 @@ export class EmailService {
   }
 
   getTransporter() {
-    const smtpUser = this.env.SMTP_USER || process.env.EMAIL_USER;
-    const smtpPass = this.env.SMTP_PASS || process.env.EMAIL_PASS;
-    const smtpHost = this.env.SMTP_HOST || process.env.SMTP_HOST || "smtp.gmail.com";
-    const smtpPort = Number(this.env.SMTP_PORT || process.env.SMTP_PORT || 465);
+    const smtpUser = this.env.SMTP_USER || this.env.EMAIL_USER;
+    const smtpPass = this.env.SMTP_PASS || this.env.EMAIL_PASS;
+    const smtpHost = this.env.SMTP_HOST || "smtp.gmail.com";
+    const smtpPort = Number(this.env.SMTP_PORT || 465);
     const isSecure =
-      process.env.SMTP_SECURE !== undefined
-        ? process.env.SMTP_SECURE === "true"
-        : smtpPort === 465;
+      this.env.SMTP_SECURE !== undefined ? this.env.SMTP_SECURE === "true" : smtpPort === 465;
 
     if (smtpUser && smtpPass) {
       return nodemailer.createTransport({
@@ -100,7 +100,7 @@ export class EmailService {
   }
 
   async sendMail(
-    options: SendMailOptions
+    options: SendMailOptions,
   ): Promise<{ ok: boolean; messageId?: string; error?: string }> {
     const fromEmail =
       options.from || this.env.FROM_EMAIL || `"TechSonance Infotech" <info@techsonance.co.in>`;
@@ -108,7 +108,7 @@ export class EmailService {
 
     if (!transporter) {
       if (process.env.NODE_ENV !== "production") {
-        console.log(`[Dev Mail Simulation] Subject: "${options.subject}" to:`, options.to);
+        logger.info(`[Dev Mail Simulation] Subject: "${options.subject}"`, { to: options.to });
         return { ok: true, messageId: "dev-simulated-id" };
       }
       return { ok: false, error: "SMTP configuration is missing on the server." };
@@ -127,14 +127,14 @@ export class EmailService {
       return { ok: true, messageId: info.messageId };
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : "Failed to send email";
-      console.error("Nodemailer transmission error:", errorMessage);
+      logger.error("Nodemailer transmission error", { error: errorMessage });
       return { ok: false, error: errorMessage };
     }
   }
 
   async sendConsultationEmails(
     booking: BookingPayload,
-    ref: string
+    ref: string,
   ): Promise<{ ok: boolean; messageId?: string }> {
     const adminEmail = this.env.ADMIN_EMAIL || "info@techsonance.co.in";
     const fromEmail = this.env.FROM_EMAIL || `"TechSonance Consultations" <info@techsonance.co.in>`;
@@ -185,7 +185,7 @@ export class EmailService {
               <strong style="color: ${m.role === "user" ? "#1155CC" : "#64748B"};">${m.role === "user" ? safeName : "Sonance AI"}:</strong>
               <span style="color: #334155;">${escapeHtml(m.content.slice(0, 300))}</span>
             </div>
-          `
+          `,
             )
             .join("")}
         </div>

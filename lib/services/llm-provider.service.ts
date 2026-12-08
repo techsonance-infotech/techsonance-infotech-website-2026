@@ -1,14 +1,18 @@
+import "server-only";
 import { inject } from "@needle-di/core";
 import { BOT_CONFIG_TOKEN, ENV_CONFIG_TOKEN } from "../di/tokens";
-import { BOT_CONFIG } from "../config";
+import type { BOT_CONFIG } from "../config";
 import type { Env } from "../env";
 import type { LLMProvider } from "../llm/types";
 import { OpenAICompatibleProvider } from "../llm/providers/openai-compatible";
+import { GroqProvider } from "../llm/providers/groq.provider";
+import { GeminiProvider } from "../llm/providers/gemini.provider";
+import { CloudflareProvider } from "../llm/providers/cloudflare.provider";
 
 export class LLMProviderService {
   constructor(
     private env: Env = inject(ENV_CONFIG_TOKEN),
-    private config: typeof BOT_CONFIG = inject(BOT_CONFIG_TOKEN)
+    private config: typeof BOT_CONFIG = inject(BOT_CONFIG_TOKEN),
   ) {}
 
   getProviders(): LLMProvider[] {
@@ -17,7 +21,7 @@ export class LLMProviderService {
     const providerMap: Record<string, LLMProvider> = {};
 
     // 1. Groq
-    providerMap.groq = new OpenAICompatibleProvider({
+    providerMap.groq = new GroqProvider({
       id: p.groq.id,
       name: p.groq.name,
       baseUrl: p.groq.baseUrl,
@@ -26,7 +30,7 @@ export class LLMProviderService {
     });
 
     // 2. Google Gemini (OpenAI compatible endpoint)
-    providerMap.gemini = new OpenAICompatibleProvider({
+    providerMap.gemini = new GeminiProvider({
       id: p.gemini.id,
       name: p.gemini.name,
       baseUrl: p.gemini.baseUrl,
@@ -65,19 +69,34 @@ export class LLMProviderService {
       model: p.mistral.model,
     });
 
-    // 6. Cloudflare Workers AI
-    const cfBaseUrl = env.CF_ACCOUNT_ID
-      ? p.cloudflare.baseUrlPattern.replace("{ACCOUNT_ID}", env.CF_ACCOUNT_ID)
-      : "";
-    providerMap.cloudflare = new OpenAICompatibleProvider({
+    // 6. OpenAI
+    providerMap.openai = new OpenAICompatibleProvider({
+      id: p.openai.id,
+      name: p.openai.name,
+      baseUrl: p.openai.baseUrl,
+      apiKey: env.OPENAI_API_KEY || "",
+      model: p.openai.model,
+    });
+
+    // 7. DeepSeek
+    providerMap.deepseek = new OpenAICompatibleProvider({
+      id: p.deepseek.id,
+      name: p.deepseek.name,
+      baseUrl: p.deepseek.baseUrl,
+      apiKey: (env as Record<string, any>).DEEPSEEK_API_KEY || "",
+      model: p.deepseek.model,
+    });
+
+    // 8. Cloudflare Workers AI
+    providerMap.cloudflare = new CloudflareProvider({
       id: p.cloudflare.id,
       name: p.cloudflare.name,
-      baseUrl: cfBaseUrl,
+      accountId: env.CF_ACCOUNT_ID || "",
       apiKey: env.CF_API_TOKEN || "",
       model: p.cloudflare.model,
     });
 
-    // 7. GitHub Models
+    // 9. GitHub Models
     providerMap.github = new OpenAICompatibleProvider({
       id: p.github.id,
       name: p.github.name,
@@ -87,7 +106,9 @@ export class LLMProviderService {
     });
 
     // Order according to LLM_PRIORITY
-    const priorityList = (env.LLM_PRIORITY || "groq,gemini,cerebras,openrouter,mistral,cloudflare,github")
+    const priorityList = (
+      env.LLM_PRIORITY || "groq,gemini,openai,cerebras,openrouter,mistral,deepseek,cloudflare,github"
+    )
       .split(",")
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
