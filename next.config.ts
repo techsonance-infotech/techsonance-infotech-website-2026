@@ -1,12 +1,48 @@
+import path from "path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["nomnoml"],
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.resolve = {
+        ...config.resolve,
+        fallback: {
+          ...config.resolve?.fallback,
+          fs: false,
+          path: false,
+        },
+      };
+    }
+    return config;
+  },
+  turbopack: {
+    root: path.resolve(__dirname),
+  },
   allowedDevOrigins: [
     "*.ngrok-free.app",
     "localhost:3000"
   ],
   images: {
     formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+      },
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+      },
+      {
+        protocol: "https",
+        hostname: "image.pollinations.ai",
+      },
+      {
+        protocol: "https",
+        hostname: "**.supabase.co",
+      },
+    ],
   },
   async redirects() {
     return [
@@ -64,4 +100,3 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
-

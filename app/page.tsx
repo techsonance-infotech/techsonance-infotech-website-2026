@@ -3,12 +3,14 @@ import HeroSection from "./components/home/HeroSection";
 import VisionSection from "./components/home/VisionSection";
 import ServicesSection from "./components/home/ServicesSection";
 import FeaturedProjectsSection from "./components/FeaturedProjectsSection";
-import Testimonials from "@/components/ui/testimonials";
+import { Testimonials } from "@/components/ui/testimonials";
 import WhyChooseSection from "./components/home/WhyChooseSection";
 import TechnologiesSection from "./components/home/TechnologiesSection";
 import ScopingContactForm from "@/app/components/services/ScopingContactForm";
 import SiteFooter from "./components/home/SiteFooter";
 import { SEO_METADATA } from "@/lib/seo-aeo-geo-config";
+import { SHOW_PRICING_SECTION } from "@/lib/constants/pricing.constants";
+import { PricingPlansSection } from "@/app/components/pricing/PricingPlansSection";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -31,20 +33,25 @@ export default function Home() {
     <>
       <SiteHeader transparent={true} />
       <main className="min-h-screen overflow-x-clip bg-[#FAFBFD] text-[#0F172A]">
-      <HeroSection />
-      <VisionSection />
-      <ServicesSection />
-      <FeaturedProjectsSection />
-      <WhyChooseSection />
-      <Testimonials />
-      <TechnologiesSection />
-      <section id="project-request" className="py-20 bg-[#FAFBFD]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScopingContactForm />
-        </div>
-      </section>
-      <SiteFooter />
-    </main>
-  </>
+        <HeroSection />
+        <VisionSection />
+        <ServicesSection />
+        <FeaturedProjectsSection />
+        <WhyChooseSection />
+        <Testimonials />
+        <TechnologiesSection />
+        {SHOW_PRICING_SECTION && (
+          <section id="pricing" className="border-t border-slate-100 bg-white py-16">
+            <PricingPlansSection onSelectPlan={() => {}} />
+          </section>
+        )}
+        <section id="project-request" className="bg-[#FAFBFD] py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <ScopingContactForm />
+          </div>
+        </section>
+        <SiteFooter />
+      </main>
+    </>
   );
 }

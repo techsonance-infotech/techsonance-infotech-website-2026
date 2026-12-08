@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans, Sora } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
+import "highlight.js/styles/atom-one-dark.css";
 import LenisProvider from "@/app/components/LenisProvider";
 import CookieConsent from "@/app/components/home/CookieConsent";
 import JsonLd, { getUnifiedRootEntityGraph } from "@/app/components/JsonLd";
 import ChatWidget from "@/components/chat/ChatWidget";
+import { CurrencyProvider } from "@/lib/context/currency-context";
 import { BASE_URL } from "@/lib/seo-aeo-geo-config";
 
 const inter = Inter({
@@ -28,6 +30,16 @@ const sora = Sora({
   display: "swap",
 });
 
+import { getPublicEnv } from "@/lib/env/public";
+
+const publicEnv = (() => {
+  try {
+    return getPublicEnv();
+  } catch {
+    return {} as ReturnType<typeof getPublicEnv>;
+  }
+})();
+
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: "TechSonance - Custom Software & AI Engineering Partner",
@@ -42,9 +54,9 @@ export const metadata: Metadata = {
     shortcut: "/images/favicons/favicon.ico",
   },
   verification: {
-    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    google: publicEnv.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
     other: {
-      "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || "",
+      "msvalidate.01": publicEnv.NEXT_PUBLIC_BING_SITE_VERIFICATION || "",
     },
   },
 };
@@ -54,7 +66,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const gaId = publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
   return (
     <html
@@ -82,9 +94,11 @@ export default function RootLayout({
         )}
         <JsonLd schema={getUnifiedRootEntityGraph()} />
         <LenisProvider>
-          {children}
-          <CookieConsent />
-          <ChatWidget />
+          <CurrencyProvider>
+            {children}
+            <CookieConsent />
+            <ChatWidget />
+          </CurrencyProvider>
         </LenisProvider>
       </body>
     </html>

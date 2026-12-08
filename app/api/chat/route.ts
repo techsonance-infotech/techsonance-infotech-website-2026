@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { BOT_CONFIG } from "@/lib/config";
-import { evaluateGate } from "@/lib/rag/gate";
+import { getContainer } from "@/lib/di/container";
+import { RateLimiterService } from "@/lib/services/ratelimit.service";
+import { RAGService } from "@/lib/services/rag.service";
+import { LLMRouterService } from "@/lib/services/llm-router.service";
 import { buildSystemPrompt } from "@/lib/prompt";
-import { routeChat } from "@/lib/llm/router";
 import { filterOutput } from "@/lib/rag/filter";
 import { AllExhaustedError } from "@/lib/llm/types";
-import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 import { sanitizeInput, isAllowedOrigin } from "@/lib/text";
+import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 
@@ -17,13 +19,17 @@ const chatRequestSchema = z.object({
       z.object({
         role: z.enum(["user", "assistant"]),
         content: z.string().max(BOT_CONFIG.thresholds.maxInputChars),
-      })
+      }),
     )
     .min(1)
     .max(BOT_CONFIG.thresholds.maxHistoryMessages),
 });
 
 export async function POST(req: Request) {
+  const container = getContainer();
+  const rateLimiter = container.get(RateLimiterService);
+  const ragService = container.get(RAGService);
+  const routerService = container.get(LLMRouterService);
   // 1. Origin Check
   const origin = req.headers.get("origin");
   if (!isAllowedOrigin(origin)) {
@@ -34,8 +40,8 @@ export async function POST(req: Request) {
   }
 
   // 2. IP Rate Limiting (20 msgs / 10 mins)
-  const clientIp = getClientIp(req);
-  const rateCheck = await checkRateLimit(`chat:${clientIp}`, BOT_CONFIG.rateLimits.chat);
+  const clientIp = rateLimiter.getClientIp(req);
+  const rateCheck = await rateLimiter.check(`chat:${clientIp}`, BOT_CONFIG.rateLimits.chat);
   if (!rateCheck.success) {
     return new Response(
       JSON.stringify({
@@ -48,7 +54,7 @@ export async function POST(req: Request) {
           "Content-Type": "application/json",
           "Retry-After": String(rateCheck.retryAfter || 60),
         },
-      }
+      },
     );
   }
 
@@ -73,12 +79,12 @@ export async function POST(req: Request) {
       {
         status: 400,
         headers: { "Content-Type": "application/json" },
-      }
+      },
     );
   }
 
   const { messages } = parseResult.data;
-  const lastUserMsgObj = [...messages].reverse().find((m) => m.role === "user");
+  const lastUserMsgObj = messages.toReversed().find((m) => m.role === "user");
 
   if (!lastUserMsgObj) {
     return new Response(JSON.stringify({ error: "No user message found" }), {
@@ -90,7 +96,7 @@ export async function POST(req: Request) {
   const cleanQuery = sanitizeInput(lastUserMsgObj.content);
 
   // 4. Relevance Gate Evaluation
-  const gateResult = evaluateGate(cleanQuery);
+  const gateResult = ragService.evaluateGate(cleanQuery);
 
   // Setup SSE stream response
   const encoder = new TextEncoder();
@@ -137,9 +143,32 @@ export async function POST(req: Request) {
 
       let rawOutput = "";
       try {
-        for await (const chunk of routeChat({ messages: llmMessages })) {
+        let streamBuffer = "";
+        for await (const chunk of routerService.routeChat({ messages: llmMessages })) {
           rawOutput += chunk;
-          await sendSSE("token", chunk);
+          streamBuffer += chunk;
+
+          // Suppress [[BOOKING]] token fragment while streaming
+          if (streamBuffer.includes("[[") && !streamBuffer.includes("]]")) {
+            continue; // Wait for complete tag before flushing
+          }
+
+          if (streamBuffer.includes("[[BOOKING]]")) {
+            streamBuffer = streamBuffer.replace(/\[\[BOOKING\]\]/g, "");
+          }
+
+          if (streamBuffer.length > 0) {
+            await sendSSE("token", streamBuffer);
+            streamBuffer = "";
+          }
+        }
+
+        // Flush any remaining buffered characters
+        if (streamBuffer.length > 0) {
+          const cleanTail = streamBuffer.replace(/\[\[BOOKING\]\]/g, "");
+          if (cleanTail.length > 0) {
+            await sendSSE("token", cleanTail);
+          }
         }
 
         const filtered = filterOutput(rawOutput);
@@ -152,6 +181,9 @@ export async function POST(req: Request) {
       } catch (err: unknown) {
         if (err instanceof AllExhaustedError) {
           // Fallback to FAQ-only mode
+          logger.warn("Chat LLM providers exhausted, entering FAQ-only mode", {
+            earliestRetryAt: err.earliestRetryAt,
+          });
           const fallbackText = `I am currently in direct-answer mode. ${BOT_CONFIG.exhaustedMessage}`;
           await sendSSE("token", fallbackText);
           await sendSSE("meta", {
@@ -162,6 +194,9 @@ export async function POST(req: Request) {
           });
           await sendSSE("done", {});
         } else {
+          logger.error("Chat LLM router invocation unexpected error", {
+            error: err instanceof Error ? err.message : String(err),
+          });
           const errText = `I encountered an unexpected issue. Feel free to ask again or select an option below.`;
           await sendSSE("token", errText);
           await sendSSE("meta", {
@@ -172,8 +207,11 @@ export async function POST(req: Request) {
           await sendSSE("done", {});
         }
       }
-    } catch {
+    } catch (streamErr) {
       // Catch any unexpected stream write errors
+      logger.error("Chat SSE stream write error", {
+        error: streamErr instanceof Error ? streamErr.message : String(streamErr),
+      });
     } finally {
       try {
         await writer.close();
