@@ -24,8 +24,7 @@ export function MetricCard({
 
   // Check if value is numeric for animation
   const numericValue = parseFloat(value.replace(/[^0-9.]/g, ""));
-  const isNumeric =
-    !isNaN(numericValue) && value.replace(/[^0-9.]/g, "") === value.replace(/[^0-9.]/g, "");
+  const isNumeric = !isNaN(numericValue) && value.replace(/[^0-9.]/g, "") === value.replace(/[^0-9.]/g, "");
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -34,7 +33,7 @@ export function MetricCard({
           setTriggered(true);
         }
       },
-      { threshold: 0.5 },
+      { threshold: 0.5 }
     );
     if (ref.current) observer.observe(ref.current);
     return () => observer.disconnect();
@@ -69,17 +68,17 @@ export function MetricCard({
   return (
     <div
       ref={ref}
-      className="flex flex-col items-center rounded-2xl border border-gray-100 bg-white p-6 text-center shadow-[0_2px_16px_rgba(0,0,0,0.06)]"
+      className="flex flex-col items-center p-6 rounded-2xl bg-white border border-gray-100 shadow-[0_2px_16px_rgba(0,0,0,0.06)] text-center"
     >
       <div
-        className="mb-2 text-3xl leading-none font-black sm:text-4xl"
+        className="text-3xl sm:text-4xl font-black leading-none mb-2"
         style={{ color: accentColor }}
       >
         {prefix}
         {displayValue}
         {suffix}
       </div>
-      <div className="text-sm leading-tight font-medium text-gray-500">{label}</div>
+      <div className="text-sm text-gray-500 font-medium leading-tight">{label}</div>
     </div>
   );
 }
