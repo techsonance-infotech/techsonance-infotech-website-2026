@@ -155,26 +155,24 @@ export default function HeroContactForm({ serviceName }: HeroContactFormProps) {
       setRecaptchaChecked(false);
     } catch (err: unknown) {
       setFormStatus("idle");
-      const msg =
-        err instanceof Error ? err.message : "An unexpected error occurred. Please try again.";
+      const msg = err instanceof Error ? err.message : "An unexpected error occurred. Please try again.";
       setErrorMessage(msg);
     }
   };
 
   if (formStatus === "success") {
     return (
-      <div className="flex min-h-[450px] flex-col items-center justify-center rounded-2xl border border-neutral-200/80 bg-white/80 p-8 text-center shadow-xl backdrop-blur-md">
-        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-2xl text-blue-600 shadow-sm">
+      <div className="bg-white/80 backdrop-blur-md border border-neutral-200/80 rounded-2xl p-8 shadow-xl flex flex-col items-center justify-center text-center min-h-[450px]">
+        <div className="w-16 h-16 rounded-full bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-2xl mb-6 shadow-sm">
           ✓
         </div>
-        <h3 className="mb-3 text-xl font-bold text-neutral-900">Scoping Request Sent</h3>
-        <p className="mb-8 max-w-sm text-sm leading-relaxed text-neutral-600">
-          Thank you! An engineering lead has received your project details and will reach out within
-          24 hours to schedule a free scoping call.
+        <h3 className="text-xl font-bold text-neutral-900 mb-3">Scoping Request Sent</h3>
+        <p className="text-sm text-neutral-600 max-w-sm leading-relaxed mb-8">
+          Thank you! An engineering lead has received your project details and will reach out within 24 hours to schedule a free scoping call.
         </p>
         <button
           onClick={() => setFormStatus("idle")}
-          className="text-sm font-semibold text-blue-600 underline underline-offset-4 transition-colors hover:text-blue-700"
+          className="text-sm font-semibold text-blue-600 hover:text-blue-700 transition-colors underline underline-offset-4"
         >
           Submit another request
         </button>
@@ -183,18 +181,15 @@ export default function HeroContactForm({ serviceName }: HeroContactFormProps) {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border-2 border-[#22B6F6] bg-white/95 p-6 shadow-xl backdrop-blur-md sm:p-8">
+    <div className="bg-white/95 backdrop-blur-md border-2 border-[#22B6F6] rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
       {/* Dynamic Background Accents */}
-      <div className="pointer-events-none absolute top-0 right-0 h-32 w-32 rounded-full bg-blue-500/5 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 left-0 h-32 w-32 rounded-full bg-cyan-500/5 blur-3xl" />
+      <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-32 h-32 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
 
       <div className="mb-6">
-        <h3 className="text-lg leading-tight font-bold text-neutral-900">
-          Get Expert Help for Your Project
-        </h3>
-        <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
-          Provide the details of your project, and our engineers will guide you from architecture to
-          launch.
+        <h3 className="text-lg font-bold text-neutral-900 leading-tight">Get Expert Help for Your Project</h3>
+        <p className="text-xs text-neutral-500 mt-1.5 leading-relaxed">
+          Provide the details of your project, and our engineers will guide you from architecture to launch.
         </p>
       </div>
 
@@ -212,104 +207,76 @@ export default function HeroContactForm({ serviceName }: HeroContactFormProps) {
         </div>
 
         {/* First & Last Name */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label
-              htmlFor="hero-firstName"
-              className="block text-[11px] font-semibold tracking-wider text-neutral-600 uppercase"
-            >
+            <label className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider">
               First Name <span className="text-red-500">*</span>
             </label>
             <input
-              id="hero-firstName"
               type="text"
               placeholder="First name"
               value={formData.firstName}
               onChange={(e) => handleChange("firstName", e.target.value)}
               onBlur={() => handleBlur("firstName")}
-              className={`w-full border bg-neutral-50/50 px-3 py-2 ${
-                validateField("firstName", formData.firstName)
-                  ? "border-red-500 focus:ring-red-100"
-                  : "border-neutral-200 focus:border-blue-500 focus:ring-blue-100"
-              } rounded-lg text-sm text-neutral-900 transition-all focus:ring-2 focus:outline-none`}
+              className={`w-full px-3 py-2 bg-neutral-50/50 border ${
+                validateField("firstName", formData.firstName) ? "border-red-500 focus:ring-red-100" : "border-neutral-200 focus:border-blue-500 focus:ring-blue-100"
+              } rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 transition-all`}
             />
             {validateField("firstName", formData.firstName) && (
-              <p className="text-[10px] font-medium text-red-500">
-                {validateField("firstName", formData.firstName)}
-              </p>
+              <p className="text-[10px] font-medium text-red-500">{validateField("firstName", formData.firstName)}</p>
             )}
           </div>
 
           <div className="space-y-1">
-            <label
-              htmlFor="hero-lastName"
-              className="block text-[11px] font-semibold tracking-wider text-neutral-600 uppercase"
-            >
+            <label className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider">
               Last Name <span className="text-red-500">*</span>
             </label>
             <input
-              id="hero-lastName"
               type="text"
               placeholder="Last name"
               value={formData.lastName}
               onChange={(e) => handleChange("lastName", e.target.value)}
               onBlur={() => handleBlur("lastName")}
-              className={`w-full border bg-neutral-50/50 px-3 py-2 ${
-                validateField("lastName", formData.lastName)
-                  ? "border-red-500 focus:ring-red-100"
-                  : "border-neutral-200 focus:border-blue-500 focus:ring-blue-100"
-              } rounded-lg text-sm text-neutral-900 transition-all focus:ring-2 focus:outline-none`}
+              className={`w-full px-3 py-2 bg-neutral-50/50 border ${
+                validateField("lastName", formData.lastName) ? "border-red-500 focus:ring-red-100" : "border-neutral-200 focus:border-blue-500 focus:ring-blue-100"
+              } rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 transition-all`}
             />
             {validateField("lastName", formData.lastName) && (
-              <p className="text-[10px] font-medium text-red-500">
-                {validateField("lastName", formData.lastName)}
-              </p>
+              <p className="text-[10px] font-medium text-red-500">{validateField("lastName", formData.lastName)}</p>
             )}
           </div>
         </div>
 
         {/* Email Address */}
         <div className="space-y-1">
-          <label
-            htmlFor="hero-email"
-            className="block text-[11px] font-semibold tracking-wider text-neutral-600 uppercase"
-          >
+          <label className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider">
             Email Address <span className="text-red-500">*</span>
           </label>
           <input
-            id="hero-email"
             type="email"
             placeholder="you@company.com"
             value={formData.email}
             onChange={(e) => handleChange("email", e.target.value)}
             onBlur={() => handleBlur("email")}
-            className={`w-full border bg-neutral-50/50 px-3 py-2 ${
-              validateField("email", formData.email)
-                ? "border-red-500 focus:ring-red-100"
-                : "border-neutral-200 focus:border-blue-500 focus:ring-blue-100"
-            } rounded-lg text-sm text-neutral-900 transition-all focus:ring-2 focus:outline-none`}
+            className={`w-full px-3 py-2 bg-neutral-50/50 border ${
+              validateField("email", formData.email) ? "border-red-500 focus:ring-red-100" : "border-neutral-200 focus:border-blue-500 focus:ring-blue-100"
+            } rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 transition-all`}
           />
           {validateField("email", formData.email) && (
-            <p className="text-[10px] font-medium text-red-500">
-              {validateField("email", formData.email)}
-            </p>
+            <p className="text-[10px] font-medium text-red-500">{validateField("email", formData.email)}</p>
           )}
         </div>
 
         {/* Phone Number */}
         <div className="space-y-1">
-          <label
-            htmlFor="hero-phone"
-            className="block text-[11px] font-semibold tracking-wider text-neutral-600 uppercase"
-          >
+          <label className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider">
             Phone Number <span className="text-red-500">*</span>
           </label>
           <div className="flex flex-row gap-2">
             <select
-              aria-label="Country code"
               value={formData.countryCode}
               onChange={(e) => handleChange("countryCode", e.target.value)}
-              className="w-[90px] shrink-0 cursor-pointer rounded-lg border border-neutral-200 bg-neutral-50/50 px-1 py-2 text-xs text-neutral-900 transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none sm:w-[110px] sm:px-2 sm:text-sm"
+              className="w-[90px] sm:w-[110px] px-1 sm:px-2 py-2 bg-neutral-50/50 border border-neutral-200 rounded-lg text-xs sm:text-sm text-neutral-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer shrink-0"
             >
               {COUNTRY_CODES.map((cc) => (
                 <option key={cc.code} value={cc.code}>
@@ -318,72 +285,59 @@ export default function HeroContactForm({ serviceName }: HeroContactFormProps) {
               ))}
             </select>
             <input
-              id="hero-phone"
               type="tel"
               placeholder="Phone number"
               value={formData.phone}
               onChange={(e) => handleChange("phone", e.target.value.replace(/[^\d]/g, ""))}
               onBlur={() => handleBlur("phone")}
-              className={`min-w-0 flex-1 border bg-neutral-50/50 px-3 py-2 ${
-                validateField("phone", formData.phone)
-                  ? "border-red-500 focus:ring-red-100"
-                  : "border-neutral-200 focus:border-blue-500 focus:ring-blue-100"
-              } rounded-lg text-sm text-neutral-900 transition-all focus:ring-2 focus:outline-none`}
+              className={`flex-1 min-w-0 px-3 py-2 bg-neutral-50/50 border ${
+                validateField("phone", formData.phone) ? "border-red-500 focus:ring-red-100" : "border-neutral-200 focus:border-blue-500 focus:ring-blue-100"
+              } rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 transition-all`}
             />
           </div>
           {validateField("phone", formData.phone) && (
-            <p className="text-[10px] font-medium text-red-500">
-              {validateField("phone", formData.phone)}
-            </p>
+            <p className="text-[10px] font-medium text-red-500">{validateField("phone", formData.phone)}</p>
           )}
         </div>
 
         {/* Message */}
         <div className="space-y-1">
-          <label
-            htmlFor="hero-message"
-            className="block text-[11px] font-semibold tracking-wider text-neutral-600 uppercase"
-          >
+          <label className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider">
             Message <span className="text-red-500">*</span>
           </label>
           <textarea
-            id="hero-message"
             rows={3}
             placeholder="Describe your requirements or what expert help you need..."
             value={formData.message}
             onChange={(e) => handleChange("message", e.target.value)}
             onBlur={() => handleBlur("message")}
-            className={`w-full border bg-neutral-50/50 px-3 py-2 ${
-              validateField("message", formData.message)
-                ? "border-red-500 focus:ring-red-100"
-                : "border-neutral-200 focus:border-blue-500 focus:ring-blue-100"
-            } resize-none rounded-lg text-sm text-neutral-900 transition-all focus:ring-2 focus:outline-none`}
+            className={`w-full px-3 py-2 bg-neutral-50/50 border ${
+              validateField("message", formData.message) ? "border-red-500 focus:ring-red-100" : "border-neutral-200 focus:border-blue-500 focus:ring-blue-100"
+            } rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 transition-all resize-none`}
           />
           {validateField("message", formData.message) && (
-            <p className="text-[10px] font-medium text-red-500">
-              {validateField("message", formData.message)}
-            </p>
+            <p className="text-[10px] font-medium text-red-500">{validateField("message", formData.message)}</p>
           )}
         </div>
 
         {/* reCAPTCHA style custom widget */}
-        <div className="flex items-center justify-between rounded-lg border border-neutral-200/80 bg-neutral-50 p-3.5 select-none">
+        <div className="flex items-center justify-between p-3.5 bg-neutral-50 border border-neutral-200/80 rounded-lg select-none">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={handleRecaptchaClick}
               disabled={recaptchaChecked || recaptchaLoading}
-              className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded border-2 transition-all ${
+              className={`w-6 h-6 border-2 rounded transition-all flex items-center justify-center cursor-pointer ${
                 recaptchaChecked
                   ? "bg-green-500 border-green-600 text-white"
                   : recaptchaLoading
-                    ? "border-blue-500"
-                    : "border-neutral-300 hover:border-neutral-400 bg-white"
+                  ? "border-blue-500"
+                  : "border-neutral-300 hover:border-neutral-400 bg-white"
               }`}
             >
               {recaptchaChecked && "✓"}
               {recaptchaLoading && (
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border border-blue-500 border-t-transparent" />
+                <span className="w-3.5 h-3.5 rounded-full border border-blue-500 border-t-transparent animate-spin" />
               )}
             </button>
             <span className="text-xs font-medium text-neutral-700">I&apos;m not a robot</span>
@@ -391,7 +345,7 @@ export default function HeroContactForm({ serviceName }: HeroContactFormProps) {
           <div className="flex flex-col items-center">
             {/* Simple reCAPTCHA Mock Icon */}
             <svg
-              className="h-6 w-6 text-blue-500"
+              className="w-6 h-6 text-blue-500"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -401,15 +355,13 @@ export default function HeroContactForm({ serviceName }: HeroContactFormProps) {
             >
               <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
             </svg>
-            <span className="mt-0.5 text-[7px] font-bold tracking-wider text-neutral-400">
-              reCAPTCHA
-            </span>
+            <span className="text-[7px] text-neutral-400 font-bold tracking-wider mt-0.5">reCAPTCHA</span>
           </div>
         </div>
 
         {/* Error message */}
         {errorMessage && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-center text-xs font-semibold text-red-600">
+          <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs font-semibold text-red-600 text-center">
             {errorMessage}
           </div>
         )}
@@ -424,7 +376,7 @@ export default function HeroContactForm({ serviceName }: HeroContactFormProps) {
         >
           {formStatus === "submitting" ? (
             <>
-              <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin mr-2" />
               Sending...
             </>
           ) : (

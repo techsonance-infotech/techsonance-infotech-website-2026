@@ -1,9 +1,8 @@
-import { BOT_CONFIG } from "@/lib/config";
-import { type AiProvider, type AiProviderId } from "@/lib/constants/enums/ai.enum";
+import { BOT_CONFIG } from "../../config";
 import { QuotaError, type LLMChatRequest, type LLMProvider } from "../types";
 
 export interface OpenAICompatibleOptions {
-  id: AiProviderId | AiProvider | string;
+  id: string;
   name: string;
   baseUrl: string;
   apiKey: string;
@@ -12,12 +11,12 @@ export interface OpenAICompatibleOptions {
 }
 
 export class OpenAICompatibleProvider implements LLMProvider {
-  public id: AiProviderId | AiProvider | string;
+  public id: string;
   public name: string;
-  protected baseUrl: string;
-  protected apiKey: string;
-  protected model: string;
-  protected extraHeaders?: Record<string, string>;
+  private baseUrl: string;
+  private apiKey: string;
+  private model: string;
+  private extraHeaders?: Record<string, string>;
 
   constructor(options: OpenAICompatibleOptions) {
     this.id = options.id;
@@ -28,28 +27,13 @@ export class OpenAICompatibleProvider implements LLMProvider {
     this.extraHeaders = options.extraHeaders;
   }
 
-  withApiKey(apiKey: string, modelOverride?: string): OpenAICompatibleProvider {
-    return new OpenAICompatibleProvider({
-      id: this.id,
-      name: this.name,
-      baseUrl: this.baseUrl,
-      apiKey,
-      model: modelOverride && modelOverride.trim() ? modelOverride.trim() : this.model,
-      extraHeaders: this.extraHeaders,
-    });
-  }
-
   enabled(): boolean {
     return !!this.apiKey && this.apiKey.trim().length > 0;
   }
 
   async *chat(req: LLMChatRequest): AsyncIterable<string> {
     if (!this.enabled()) {
-      throw new QuotaError(
-        "auth",
-        undefined,
-        `Provider ${this.id} is not configured with an API key.`,
-      );
+      throw new QuotaError("auth", undefined, `Provider ${this.id} is not configured with an API key.`);
     }
 
     const controller = new AbortController();
@@ -63,9 +47,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     let hasReceivedFirstToken = false;
     const timeoutTimer = setTimeout(() => {
       if (!hasReceivedFirstToken) {
-        controller.abort(
-          new QuotaError("timeout", 120, `Provider ${this.id} timed out waiting for first token.`),
-        );
+        controller.abort(new QuotaError("timeout", 120, `Provider ${this.id} timed out waiting for first token.`));
       }
     }, BOT_CONFIG.thresholds.firstTokenTimeoutMs);
 
@@ -93,11 +75,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
       if (err instanceof Error && err.name === "AbortError") {
         throw new QuotaError("timeout", 120, `Request to ${this.id} was aborted or timed out.`);
       }
-      throw new QuotaError(
-        "server",
-        120,
-        `Network error communicating with ${this.id}: ${String(err)}`,
-      );
+      throw new QuotaError("server", 120, `Network error communicating with ${this.id}: ${String(err)}`);
     }
 
     if (!res.ok) {
@@ -122,11 +100,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
       if (status >= 500) {
         throw new QuotaError("server", 120, `Server error ${status} from ${this.id}`);
       }
-      throw new QuotaError(
-        "server",
-        60,
-        `Unexpected HTTP ${status} from ${this.id}: ${bodyText.slice(0, 100)}`,
-      );
+      throw new QuotaError("server", 60, `Unexpected HTTP ${status} from ${this.id}: ${bodyText.slice(0, 100)}`);
     }
 
     if (!res.body) {

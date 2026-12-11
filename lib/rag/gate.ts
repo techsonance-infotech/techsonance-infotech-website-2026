@@ -122,7 +122,6 @@ const AGENCY_KEYWORDS = [
   "surat",
   "india",
   "cms",
-  "zion",
   "freightflow",
   "syncserve",
   "utsav",
